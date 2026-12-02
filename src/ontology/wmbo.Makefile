@@ -284,7 +284,8 @@ $(RELEASEDIR)/$(ONT)-cl-comp.owl: $(TMPDIR)/$(ONT)-cl-base.owl $(TMPDIR)/cl_comp
 	remove --select "<http://purl.obolibrary.org/obo/PCL_01*>" --signature true \
 	query --update ../sparql/delete_deprecated_pcl_terms.ru --update ../sparql/delete_multiple_gene_labels.ru \
 	merge -i $(TMPDIR)/cl_individuals.owl \
-	merge -i wmbo-cl-edit.owl --output $@
+	merge -i wmbo-cl-edit.owl \
+	query --update ../sparql/add-producer-subset.ru --output $@
 $(RELEASEDIR)/$(ONT)-cl-comp.obo: $(RELEASEDIR)/$(ONT)-cl-comp.owl
 	$(ROBOT) convert --input $< --check false -f obo $(OBO_FORMAT_OPTIONS) -o $@.tmp.obo && grep -v ^owl-axioms $@.tmp.obo > $@ && rm $@.tmp.obo
 $(RELEASEDIR)/$(ONT)-cl-comp.json: $(RELEASEDIR)/$(ONT)-cl-comp.owl

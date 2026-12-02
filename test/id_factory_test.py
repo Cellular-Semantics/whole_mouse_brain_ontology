@@ -59,5 +59,42 @@ class PCLIdFactoryTestCase(unittest.TestCase):
         self.assertEqual("5000102", self.clm_id_factory.get_evidence_marker_gene_set_id("CS20230722_SUBC_002"))
 
 
+class CLIdRangeTestCase(unittest.TestCase):
+    """CL ids must stay inside this project's registered sub-range (4300001-4309999 in
+    cl-idranges.owl) so they never collide with another BICAN producer's terms."""
+
+    @staticmethod
+    def taxonomy(n_top):
+        return {
+            'labelsets': [
+                {'name': 'class', 'rank': 3},
+                {'name': 'subclass', 'rank': 2},
+                {'name': 'supertype', 'rank': 1},
+                {'name': 'cluster', 'rank': 0}
+            ],
+            'annotations': [{'labelset': 'class', 'cell_set_accession': f'CS20230722_CLAS_{i}'}
+                            for i in range(1, n_top + 1)],
+        }
+
+    def test_first_id_in_range(self):
+        self.assertEqual("4300001", CLIdFactory(self.taxonomy(3)).get_class_id("CS20230722_CLAS_1"))
+
+    def test_last_id_in_range(self):
+        factory = CLIdFactory(self.taxonomy(3))
+        factory.class_ranges["class"] = 4309999 - 3
+        self.assertEqual("4309999", factory.get_class_id("CS20230722_CLAS_3"))
+
+    def test_id_past_range_end_is_rejected(self):
+        factory = CLIdFactory(self.taxonomy(3))
+        factory.class_ranges["class"] = 4309999 - 2
+        with self.assertRaises(ValueError):
+            factory.get_class_id("CS20230722_CLAS_3")
+
+    def test_allocation_past_range_end_is_rejected(self):
+        # 9000 nodes * 1.15 spare > the 10,000 ids in the sub-range
+        with self.assertRaises(ValueError):
+            CLIdFactory(self.taxonomy(9000))
+
+
 if __name__ == '__main__':
     unittest.main()
